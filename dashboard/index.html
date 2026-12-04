@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>FleetGuard</title>
+<script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+<style>
+ body{font:14px system-ui;margin:0;background:#10151c;color:#e6edf3}
+ header{padding:12px 20px;background:#1b2430;display:flex;justify-content:space-between}
+ main{display:grid;grid-template-columns:2fr 1fr;gap:12px;padding:12px}
+ .card{background:#1b2430;border-radius:8px;padding:12px}
+ .tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+ .tile{background:#10151c;border-radius:6px;padding:10px}
+ .tile b{display:block;font-size:20px;line-height:1.2;white-space:nowrap}
+ #t_tire b{font-size:14px}
+ .bad{outline:2px solid #f85149}
+ canvas{width:100%;background:#0b0f14;border-radius:6px}
+ #alarms div{padding:6px;margin:4px 0;background:#3a1518;border-left:4px solid #f85149}
+ input{background:#10151c;color:#e6edf3;border:1px solid #333;padding:4px}
+</style></head><body>
+<header><b>FleetGuard</b>
+ <span>Broker WS <input id="url" value="ws://localhost:9001" size="22">
+ <button onclick="go()">Connect</button> <span id="st">offline</span></span></header>
+<main>
+ <div class="card"><div class="tiles">
+  <div class="tile" id="t_load">Load<b>-</b></div>
+  <div class="tile" id="t_tire">Tires (bar)<b>-</b></div>
+  <div class="tile" id="t_fuel">Fuel<b>-</b></div>
+  <div class="tile" id="t_gps">GPS<b>-</b></div>
+ </div><p>Map (track)</p><canvas id="map" width="640" height="320"></canvas></div>
+ <div>
+  <div class="card"><b>Active alarms</b><div id="alarms">none</div></div>
+  <div class="card" style="margin-top:12px"><b>Real-time</b>
+   <p>Worst jitter: <span id="jit">-</span> us</p>
+   <canvas id="hist" width="300" height="120"></canvas>
+   <p>Alarm latency (us): <span id="lat">-</span></p></div>
+ </div>
+</main>
+<script>
+const NAMES=["OVERLOAD","BLOWOUT","FUEL_THEFT","LOST_VEHICLE","SENSOR_FAIL"];
+const track=[];let client;
+function $(i){return document.getElementById(i)}
+function go(){
+ if(client)client.end();
+ client=mqtt.connect($('url').value);
+ client.on('connect',()=>{$('st').textContent='online';client.subscribe('fleet/+/telemetry')});
+ client.on('close',()=>$('st').textContent='offline');
+ client.on('message',(t,m)=>show(JSON.parse(m.toString())));
+}
+function tile(id,txt,bad){const e=$(id);e.querySelector('b').textContent=txt;e.classList.toggle('bad',!!bad)}
+function show(d){
+ const a=d.alarms;
+ tile('t_load',d.load+' kg',a.includes('OVERLOAD'));
+ tile('t_tire',d.tire.map(x=>x.toFixed(1)).join(' / '),a.includes('BLOWOUT'));
+ tile('t_fuel',d.fuel.toFixed(1)+' %',a.includes('FUEL_THEFT'));
+ tile('t_gps',d.fix?'fix':'NO FIX',a.includes('LOST_VEHICLE'));
+ $('alarms').innerHTML=a.length?a.map(x=>'<div>'+x+'</div>').join(''):'none';
+ $('jit').textContent=d.jitter_max_us;
+ $('lat').textContent=d.latency_us.map((v,i)=>NAMES[i]+' '+v).join(', ');
+ if(d.fix){track.push([d.lat,d.lon]);if(track.length>600)track.shift()}
+ drawMap();drawHist(d.hist);
+}
+function drawMap(){
+ const c=$('map').getContext('2d');c.clearRect(0,0,640,320);
+ if(track.length<2)return;
+ const la=track.map(p=>p[0]),lo=track.map(p=>p[1]);
+ const x0=Math.min(...lo),x1=Math.max(...lo)+1e-9,y0=Math.min(...la),y1=Math.max(...la)+1e-9;
+ c.strokeStyle='#58a6ff';c.beginPath();
+ track.forEach((p,i)=>{const x=20+(p[1]-x0)/(x1-x0)*600,y=300-(p[0]-y0)/(y1-y0)*280;i?c.lineTo(x,y):c.moveTo(x,y)});
+ c.stroke();
+}
+function drawHist(h){
+ const c=$('hist').getContext('2d');c.clearRect(0,0,300,120);
+ const mx=Math.max(...h,1),lab=['<100','<250','<500','<1k','<2k','>=2k'];
+ h.forEach((v,i)=>{const hh=v/mx*90;c.fillStyle=i>=4?'#f85149':'#3fb950';
+  c.fillRect(8+i*48,100-hh,38,hh);c.fillStyle='#e6edf3';c.fillText(lab[i],10+i*48,114)});
+}
+go();
+</script></body></html>

@@ -1,0 +1,8 @@
+# build output
+bin/
+*.o
+
+# daemon logs and uplink offline buffer
+*.log
+*.jsonl
+*.tmp
