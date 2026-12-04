@@ -1,0 +1,5 @@
+# Keep the build context tiny: the SDP installer is bind-mounted at run time,
+# not baked into the image, and credentials never enter the build.
+*.run
+*.env
+README.md

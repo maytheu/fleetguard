@@ -1,0 +1,6 @@
+# Normalize every text file to LF so the working tree matches the repo on all
+# platforms and Windows checkouts stop emitting CRLF conversion warnings.
+* text=auto eol=lf
+
+# Keep images byte-exact.
+*.png binary

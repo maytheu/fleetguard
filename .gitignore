@@ -6,3 +6,7 @@ bin/
 *.log
 *.jsonl
 *.tmp
+
+# QNX SDP installer + myQNX credentials (never commit)
+docker/*.run
+docker/qnx.env

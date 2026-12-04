@@ -65,6 +65,21 @@ make ARCH=gcc_ntox86_64            # x86_64 QNX VM / QEMU
 Binaries land in `bin/`. The daemons run on any QNX 8.0 target, including a QEMU
 VM, so no special hardware is required for the replay demo.
 
+### Build in Docker (no QNX host)
+
+QNX SDP 8.0 ships a Linux-host toolchain, so you can cross-compile in a
+container. You still need a free myQNX account with QNX 8.0 access and the
+QNX Software Center installer (both account-gated):
+
+```sh
+cp docker/qnx.env.example docker/qnx.env     # fill in credentials + license key
+bash docker/install-sdp.sh                   # install SDP 8.0 into a volume
+bash docker/build.sh                         # -> bin/{sensord,safetyd,uplink}
+```
+
+See [docker/README.md](docker/README.md). This only builds the binaries; running
+them still needs a QNX 8.0 target or QEMU.
+
 `uplink` publishes through the `mosquitto_pub` client, so Mosquitto client tools
 must be on the target's `PATH` (or swap the `publish()` body for your MQTT
 library).
