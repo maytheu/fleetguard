@@ -42,11 +42,16 @@ static uint64_t now_ns(void)
 static void raise_alarm(int bit, uint64_t sample_t_ns, uint64_t now)
 {
     uint32_t mask = 1u << bit;
+    /* The sample timestamp comes from another process, so under SMP it can be
+     * a few microseconds ahead of our clock read; a negative age is 0, not a
+     * wrapped 2^64 value. */
+    int64_t age = (int64_t)(now - sample_t_ns);
     pthread_mutex_lock(&lock);
     if (!(st.alarms & mask)) {
         st.alarms |= mask;
         st.alarm_count++;
-        st.latency_us[bit] = sample_t_ns ? (uint32_t)((now - sample_t_ns) / 1000) : 0;
+        st.latency_us[bit] =
+            (sample_t_ns && age > 0) ? (uint32_t)(age / 1000) : 0;
         fprintf(stderr, "ALARM %s (latency %u us)\n", ALARM_NAME[bit], st.latency_us[bit]);
     }
     hold_until[bit] = now + HOLD_NS;
