@@ -13,6 +13,15 @@
 #   bash docker/install-sdp.sh
 set -euo pipefail
 
+# Git Bash/MSYS rewrites container paths (/home/dev -> C:/Program Files/Git/home/dev).
+# Suppress that, and hand Docker host bind paths in Windows form instead.
+case "${OSTYPE:-}" in msys*|cygwin*)
+    export MSYS_NO_PATHCONV=1
+    winpath() { cygpath -m "$1"; }
+    ;;
+*) winpath() { printf '%s' "$1"; } ;;
+esac
+
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 IMAGE="${IMAGE:-fleetguard-qnx}"
 VOLUME="${VOLUME:-fleetguard-qnx-home}"
@@ -35,7 +44,7 @@ EOF
 fi
 
 echo "==> building toolchain image ($IMAGE)"
-docker build -q -t "$IMAGE" -f "$here/Dockerfile" "$here"
+docker build -q -t "$IMAGE" -f "$(winpath "$here")/Dockerfile" "$(winpath "$here")"
 
 echo "==> preparing volume ($VOLUME)"
 docker volume create "$VOLUME" >/dev/null
@@ -44,7 +53,7 @@ docker run --rm --user root -v "$VOLUME":/home/dev "$IMAGE" chown dev:dev /home/
 echo "==> installing QNX Software Center + SDP 8.0 (downloads several GB)"
 docker run --rm -it \
     -v "$VOLUME":/home/dev \
-    -v "$here":/installer:ro \
+    -v "$(winpath "$here")":/installer:ro \
     -e QNX_USER -e QNX_PASSWORD -e QNX_LICENSE_KEY \
     "$IMAGE" bash -lc '
         set -euo pipefail
