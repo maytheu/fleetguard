@@ -133,10 +133,10 @@ RESULT: PASS
 ```
 
 `scripts/simulate.py` mirrors the `safetyd` rules and asserts the replay data
-triggers every alarm inside its documented window. The dashboard was also
-exercised end-to-end against a Mosquitto-compatible broker with payloads
-identical to `uplink.c`; `docs/dashboard.png` is that live capture (alarms,
-GPS track, jitter histogram and per-alarm latency all populated).
+triggers every alarm inside its documented window. `docs/dashboard.png` is a live
+capture from the QNX 8.0 x86_64 VM running in QEMU: OVERLOAD and BLOWOUT active,
+GPS track, jitter histogram and per-alarm latencies all populated from the real
+MQTT feed published by `uplink`.
 
 The QNX daemons themselves are C sources built with the QNX SDP; build and run
 them with the commands above on a QNX host or VM.
